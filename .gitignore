@@ -1,0 +1,30 @@
+# OS / editor
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~
+
+# Claude Code lokal (izin/secret jangan commit)
+.claude/settings.local.json
+
+# Probe / temp (CLAUDE.md: probe di root, hapus setelah pakai)
+probe*.html
+node_modules/
+*.log
+
+# Data pribadi — jangan commit
+outflow-backup-*.json
+outflow-*.csv
+
+# Secret
+.env
+.env.*
+
+# Privat — jangan commit/deploy publik (GitHub Pages)
+CLAUDE.md
+prd_outflow.md
+PRD_Catatan_Pengeluaran.pdf
+Outflow.figcraft
