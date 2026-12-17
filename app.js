@@ -28,11 +28,12 @@ if (window.OutflowDBReady) {
       if (editKategoriGrid) buildEditKategoriGrid();
       // Rebuild kategori grid in Admin list
       if (kategoriListCard) renderKategoriAdminList();
+      renderRingkasan(true);
     });
     OutflowDBApi.getAllExpenses().then((exp) => {
       cachedExpenses = exp;
       // Render riwayat after data loaded
-      if (renderRiwayat) renderRiwayat();
+      renderRiwayat(true);
     });
   }).catch(() => { /* No fallback; UI shows empty states */ });
 }
@@ -64,8 +65,29 @@ const views = {
   pengaturan: document.getElementById('view-pengaturan'),
 };
 const btnTambah = document.getElementById('btn-tambah');
+const bottomNav = document.getElementById('bottom-nav');
+
+function staggerVisibleRows(list, rowSelector) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const viewportBottom = Math.min(window.innerHeight, bottomNav.getBoundingClientRect().top);
+  let animated = 0;
+  for (const row of list.querySelectorAll(rowSelector)) {
+    const { top, bottom } = row.getBoundingClientRect();
+    if (bottom <= 0 || top >= viewportBottom || bottom <= top) continue;
+    row.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: 200,
+      delay: animated * 50,
+      easing: 'ease-out',
+      fill: 'backwards',
+    });
+    animated += 1;
+    if (animated === 5) break;
+  }
+}
 
 function switchTab(name) {
+  const wasHidden = views[name].hidden;
   navTabs.forEach((btn) => {
     const active = btn.dataset.tab === name;
     btn.classList.toggle('is-active', active);
@@ -78,6 +100,12 @@ function switchTab(name) {
     el.hidden = !active;
   });
   btnTambah.hidden = name === 'pengaturan';
+  if (wasHidden && name === 'ringkasan') {
+    staggerVisibleRows(breakdownList, '.breakdown-row');
+  }
+  if (wasHidden && name === 'riwayat' && !searchQuery) {
+    staggerVisibleRows(riwayatList, '.riwayat-row');
+  }
 }
 
 navTabs.forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
@@ -214,9 +242,13 @@ function renderRow({ badgeIcon, name, meta, amount, pct, pctValue }) {
   return row;
 }
 
-function renderRingkasan() {
+let ringkasanRenderVersion = 0;
+
+function renderRingkasan(stagger = false) {
+  const version = ++ringkasanRenderVersion;
   // ponytail: Task 2.4 async load data dari DB.
   filteredExpenses().then((items) => {
+    if (version !== ringkasanRenderVersion) return;
     const total = items.reduce((s, e) => s + e.amount, 0);
 
     // Hero label + subinfo
@@ -290,10 +322,14 @@ function renderRingkasan() {
         }));
       }
     }
+    if (stagger && !views.ringkasan.hidden) {
+      staggerVisibleRows(breakdownList, '.breakdown-row');
+    }
   });
 }
 
 function setPeriod(name) {
+  if (name === currentPeriod) return;
   currentPeriod = name;
   periodBtns.forEach((btn) => {
     const active = btn.dataset.period === name;
@@ -305,7 +341,7 @@ function setPeriod(name) {
     const n = parseDate(todayKey());
     monthCursor = { y: n.getFullYear(), m: n.getMonth() };
   }
-  renderRingkasan();
+  renderRingkasan(true);
 }
 
 periodBtns.forEach((btn) => btn.addEventListener('click', () => setPeriod(btn.dataset.period)));
@@ -323,13 +359,13 @@ toggleBtns.forEach((btn) => btn.addEventListener('click', () => {
 heroMonthPrev.addEventListener('click', () => {
   monthCursor.m -= 1;
   if (monthCursor.m < 0) { monthCursor.m = 11; monthCursor.y -= 1; }
-  renderRingkasan();
+  renderRingkasan(true);
 });
 heroMonthNext.addEventListener('click', () => {
   if (heroMonthNext.disabled) return;
   monthCursor.m += 1;
   if (monthCursor.m > 11) { monthCursor.m = 0; monthCursor.y += 1; }
-  renderRingkasan();
+  renderRingkasan(true);
 });
 
 renderRingkasan();
@@ -458,7 +494,27 @@ function showSuggestions() {
   // DB belum ready, tidak ada saran
 }
 
-function openTambah() {
+function showSheetFromButton(modal, button) {
+  const trigger = button.getBoundingClientRect();
+  modal.hidden = false;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const sheet = modal.querySelector('.modal-sheet');
+  sheet.getAnimations().find((animation) => animation.id === 'sheet-from-button')?.cancel();
+  const panel = sheet.getBoundingClientRect();
+  if (!trigger.width || !trigger.height || !panel.width || !panel.height) return;
+
+  const x = trigger.left + trigger.width / 2 - (panel.left + panel.width / 2);
+  const y = trigger.top + trigger.height / 2 - (panel.top + panel.height / 2);
+  const scaleX = trigger.width / panel.width;
+  const scaleY = trigger.height / panel.height;
+  sheet.animate([
+    { transform: `translate(${x}px, ${y}px) scale(${scaleX}, ${scaleY})`, opacity: 0 },
+    { transform: 'none', opacity: 1 },
+  ], { id: 'sheet-from-button', duration: 250, easing: 'ease-out' });
+}
+
+function openTambah(event) {
   formTambah.reset();
   selectedCategoryId = null;
   kategoriGrid.querySelectorAll('.kategori-cell').forEach((cell) => {
@@ -470,7 +526,7 @@ function openTambah() {
   saranList.hidden = true;
   errorNominal.hidden = true;
   errorTanggal.hidden = true;
-  modalTambah.hidden = false;
+  showSheetFromButton(modalTambah, event.currentTarget);
   validateTambah();
   inputNominal.focus();
 }
@@ -577,9 +633,13 @@ function filteredRiwayat() {
   return Promise.resolve([]);
 }
 
-function renderRiwayat() {
+let riwayatRenderVersion = 0;
+
+function renderRiwayat(stagger = false) {
+  const version = ++riwayatRenderVersion;
   // ponytail: Task 2.5 async load.
   filteredRiwayat().then((items) => {
+    if (version !== riwayatRenderVersion) return;
     riwayatList.textContent = '';
 
     const hasActiveFilter = activeFilterCat != null || activeFilterFrom || activeFilterTo;
@@ -668,6 +728,9 @@ function renderRiwayat() {
 
       riwayatList.append(header, card);
     }
+    if (stagger && !views.riwayat.hidden && !searchQuery) {
+      staggerVisibleRows(riwayatList, '.riwayat-row');
+    }
   });
 }
 
@@ -719,7 +782,7 @@ function validateFilterDraft() {
   if (invalid) errorFilter.textContent = 'Tanggal Dari tidak boleh setelah Tanggal Sampai.';
 }
 
-function openFilter() {
+function openFilter(event) {
   draftFilterCat = activeFilterCat;
   filterDari.value = activeFilterFrom;
   filterSampai.value = activeFilterTo;
@@ -727,7 +790,7 @@ function openFilter() {
   filterSampai.max = todayKey();
   syncDraftChips();
   validateFilterDraft();
-  sheetFilter.hidden = false;
+  showSheetFromButton(sheetFilter, event.currentTarget);
 }
 
 function closeFilter() {

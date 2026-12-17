@@ -25,6 +25,7 @@ outflow-*.csv
 
 # Privat — jangan commit/deploy publik (GitHub Pages)
 CLAUDE.md
+AGENTS.md
 prd_outflow.md
 PRD_Catatan_Pengeluaran.pdf
 Outflow.figcraft

@@ -210,7 +210,6 @@ body {
   box-shadow: 0 8px 20px rgba(63, 70, 163, 0.35);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: transform 0.15s ease;
 }
 
 #btn-tambah svg {
@@ -219,7 +218,7 @@ body {
 }
 
 #btn-tambah:active {
-  transform: scale(0.94);
+  background-color: var(--indigo-700);
 }
 
 #btn-tambah[hidden] {
@@ -366,7 +365,7 @@ body {
 }
 
 .hero-month-btn:active:not(:disabled) {
-  transform: scale(0.92);
+  background-color: rgba(255, 255, 255, 0.28);
 }
 
 .hero-month-btn:disabled {
@@ -610,7 +609,13 @@ body {
   background: var(--surface);
   border-radius: 28px 28px 0 0;
   padding: var(--space-5) var(--space-4) calc(var(--space-5) + var(--safe-bottom));
-  animation: sheet-in 0.25s ease;
+  animation: sheet-in 0.25s ease-out;
+}
+
+#modal-tambah > .modal-sheet,
+#sheet-filter > .modal-sheet {
+  animation: none;
+  transform-origin: center;
 }
 
 @keyframes sheet-in {
@@ -824,8 +829,12 @@ body {
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
 
-.btn-primary:active:not(:disabled) {
+.btn-primary:not(.press-spring):active:not(:disabled) {
   transform: scale(0.98);
+}
+
+.btn-primary.press-spring:active:not(:disabled) {
+  background-color: var(--indigo-700);
 }
 
 .btn-primary:disabled {
@@ -899,8 +908,8 @@ body {
   height: 20px;
 }
 
-.filter-btn:active {
-  transform: scale(0.94);
+.filter-btn:active:not(:disabled) {
+  background-color: var(--surface-2);
 }
 
 .filter-badge {
@@ -1142,7 +1151,7 @@ body {
   border-radius: 24px;
   padding: var(--space-5);
   box-shadow: 0 16px 40px rgba(16, 18, 26, 0.35);
-  animation: dialog-in 0.2s ease;
+  animation: dialog-in 0.2s ease-out;
 }
 
 @keyframes dialog-in {
@@ -1320,7 +1329,7 @@ body {
   border-radius: var(--radius-pill);
   box-shadow: 0 8px 24px rgba(16, 18, 26, 0.35);
   white-space: nowrap;
-  animation: toast-in 0.2s ease;
+  animation: toast-in 0.2s ease-out;
 }
 
 .toast[hidden] {
@@ -1517,6 +1526,18 @@ body {
 
 .kategori-form-actions {
   margin-top: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .press-spring:enabled {
+    /* Overshoot the resting scale briefly before settling on release. */
+    transition: transform 250ms cubic-bezier(0.2, 0.9, 0.4, 1.5);
+  }
+
+  .press-spring:enabled:active {
+    transform: scale(0.96);
+    transition-duration: 0s;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
