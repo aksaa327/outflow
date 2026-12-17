@@ -373,6 +373,7 @@ renderRingkasan();
 // Modal Tambah (Task 1.5): nominal numpad, saran nama, kategori sekali tap, tanggal.
 // Tahap 1: state form lokal, belum simpan ke IndexedDB. Simpan hanya menutup modal.
 const modalTambah = document.getElementById('modal-tambah');
+const tambahSheet = modalTambah.querySelector('.modal-sheet');
 const formTambah = document.getElementById('form-tambah');
 const inputNominal = document.getElementById('input-nominal');
 const inputNama = document.getElementById('input-nama');
@@ -384,6 +385,25 @@ const errorNominal = document.getElementById('error-nominal');
 const errorTanggal = document.getElementById('error-tanggal');
 
 let selectedCategoryId = null;
+
+const formViewport = window.visualViewport;
+
+function syncFormViewport() {
+  const style = document.documentElement.style;
+  style.setProperty('--form-viewport-top', `${formViewport.offsetTop}px`);
+  style.setProperty('--form-viewport-height', `${formViewport.height}px`);
+}
+
+if (formViewport) {
+  syncFormViewport();
+  formViewport.addEventListener('resize', syncFormViewport);
+  formViewport.addEventListener('scroll', syncFormViewport);
+}
+
+function focusTambahNominal() {
+  tambahSheet.scrollTop = 0;
+  inputNominal.focus({ preventScroll: true });
+}
 
 function formatRibuan(digits) {
   if (!digits) return '';
@@ -481,7 +501,7 @@ function showSuggestions() {
           saranList.hidden = true;
           selectCategory(e.categoryId);
           validateTambah();
-          inputNominal.focus();
+          focusTambahNominal();
         });
         li.appendChild(btn);
         saranList.appendChild(li);
@@ -528,7 +548,7 @@ function openTambah(event) {
   errorTanggal.hidden = true;
   showSheetFromButton(modalTambah, event.currentTarget);
   validateTambah();
-  inputNominal.focus();
+  focusTambahNominal();
 }
 
 function closeTambah() {
@@ -908,6 +928,7 @@ function openEdit(expId) {
     errorEditNominal.hidden = true;
     errorEditTanggal.hidden = true;
     modalEdit.hidden = false;
+    modalEdit.querySelector('.modal-sheet').scrollTop = 0;
     selectEditCategory(exp.categoryId);
     validateEdit();
   };

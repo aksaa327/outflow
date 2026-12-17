@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'outflow-v5';
+const CACHE_NAME = 'outflow-v6';
 const ASSETS = [
   './',
   './index.html',

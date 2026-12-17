@@ -618,6 +618,19 @@ body {
   transform-origin: center;
 }
 
+#modal-tambah,
+#modal-edit {
+  top: var(--form-viewport-top, 0px);
+  bottom: auto;
+  height: var(--form-viewport-height, 100dvh);
+}
+
+#modal-tambah > .modal-sheet,
+#modal-edit > .modal-sheet {
+  max-height: calc(100% - var(--safe-top) - 24px);
+  overscroll-behavior-y: contain;
+}
+
 @keyframes sheet-in {
   from { transform: translateY(24px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
